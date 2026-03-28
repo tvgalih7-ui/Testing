@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Galih TV Pro</title>
+
+<style>
+body {
+  margin: 0;
+  font-family: Arial;
+  background: #000;
+  color: #fff;
+}
+
+header {
+  padding: 12px;
+  text-align: center;
+  background: #111;
+  font-weight: bold;
+}
+
+.player {
+  width: 100%;
+  height: 220px;
+}
+
+iframe, video {
+  width: 100%;
+  height: 100%;
+  border: none;
+}
+
+#categories {
+  display: flex;
+  overflow-x: auto;
+  padding: 10px;
+  gap: 8px;
+}
+
+.cat {
+  background: #111;
+  padding: 8px 12px;
+  border-radius: 20px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.channels {
+  display: grid;
+  grid-template-columns: repeat(2,1fr);
+  gap: 10px;
+  padding: 10px;
+}
+
+.channel {
+  background: #111;
+  padding: 10px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+</style>
+</head>
+
+<body>
+
+<header>📺 Galih TV Pro</header>
+
+<div class="player" id="playerBox">
+  <iframe id="player"></iframe>
+</div>
+
+<div id="categories"></div>
+<div class="channels" id="channels"></div>
+
+<script>
+const M3U_URL = "https://bit.ly/CekSignal";
+
+let allChannels = [];
+
+fetch(M3U_URL)
+.then(res => res.text())
+.then(data => parseM3U(data));
+
+function parseM3U(data) {
+  const lines = data.split("\n");
+  let current = {};
+
+  lines.forEach(line => {
+    if (line.startsWith("#EXTINF")) {
+      const name = line.split(",")[1];
+      const group = (line.match(/group-title="(.*?)"/) || ["","Lainnya"])[1];
+      current = { name, group };
+    } else if (line.startsWith("http")) {
+      current.url = line.trim();
+      allChannels.push(current);
+    }
+  });
+
+  renderCategories();
+  renderChannels("Semua");
+}
+
+function renderCategories() {
+  const cats = ["Semua", ...new Set(allChannels.map(c => c.group))];
+  const container = document.getElementById("categories");
+
+  cats.forEach(cat => {
+    const el = document.createElement("div");
+    el.className = "cat";
+    el.innerText = cat;
+    el.onclick = () => renderChannels(cat);
+    container.appendChild(el);
+  });
+}
+
+function renderChannels(category) {
+  const container = document.getElementById("channels");
+  container.innerHTML = "";
+
+  const filtered = category === "Semua"
+    ? allChannels
+    : allChannels.filter(c => c.group === category);
+
+  filtered.forEach(ch => {
+    const el = document.createElement("div");
+    el.className = "channel";
+    el.innerText = ch.name;
+    el.onclick = () => play(ch.url);
+    container.appendChild(el);
+  });
+}
+
+function play(url) {
+  const playerBox = document.getElementById("playerBox");
+
+  // kalau m3u8 pakai video
+  if (url.includes(".m3u8")) {
+    playerBox.innerHTML = `<video controls autoplay src="${url}"></video>`;
+  } else {
+    playerBox.innerHTML = `<iframe src="${url}" allowfullscreen></iframe>`;
+  }
+}
+</script>
+
+</body>
+</html>
